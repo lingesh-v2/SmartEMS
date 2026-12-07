@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMARTEMS – Smart Employee Management System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<div class="top">
+  <div><b>SMARTEMS</b><small>{% if g.user %}{{ g.org.name }} · {{ g.org.id }}{% else %}Smart Employee Management System{% endif %}</small></div>
+  <nav>{% if g.user %}
+    <span>{{ g.user.name }} <span class="pill">{{ g.user.role }}</span></span>
+    <a class="btn alt sm" href="{{ url_for('logout') }}">Log out</a>
+  {% else %}
+    <a href="{{ url_for('home') }}">Welcome</a><a href="{{ url_for('home') }}#about">About</a>
+    <a href="{{ url_for('home') }}#features">Features</a><a href="{{ url_for('home') }}#pricing">Pricing</a>
+    <a href="{{ url_for('home') }}#contact">Contact</a>
+    <a class="btn alt sm" href="{{ url_for('register') }}">Register Organization</a>
+    <a class="btn sm" href="{{ url_for('login') }}">Organization Login</a>
+  {% endif %}</nav>
+</div>
+<div class="wrap {% block cls %}{% endblock %}">
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="msg {{ 'err' if c=='err' }}">{{ m }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</div></body></html>

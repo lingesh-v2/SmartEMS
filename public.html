@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block cls %}{{ 'narrow' if page != 'home' }}{% endblock %}
+{% block body %}
+{% if page == 'home' %}
+<div class="card hero"><h1>From registration to smart workforce management</h1>
+<p class="mut">Each organization gets its own workspace. Add employees, give them role-based access, track attendance, leave, payroll and performance, then use AI insights to guide decisions.</p>
+<a class="btn" href="{{ url_for('register') }}">Register your organization</a> <a class="btn alt" href="{{ url_for('login') }}">Organization login</a>
+<p class="steps"><span>Register</span><span>Organization ID</span><span>Add employees</span><span>Auto accounts</span><span>Role-based login</span><span>Modules</span><span>AI analytics</span><span>Reports</span></p></div>
+<div class="card" id="about"><h2>About SMARTEMS</h2><p>A web-based SaaS platform that brings employee records, attendance, leave, payroll and performance into one place, separated by organization.</p></div>
+<div class="card" id="features"><h2>Features</h2><div class="grid"><div>Employee and department management</div><div>Attendance check-in and check-out</div><div>Leave requests and approvals</div><div>Payroll and payslips</div><div>Performance ratings</div><div>AI workforce insights and reports</div></div></div>
+<div class="card" id="pricing"><h2>Pricing</h2><div class="grid"><div><div class="stat">Free</div>Up to 10 employees</div><div><div class="stat">₹99</div>per employee / month</div><div><div class="stat">Custom</div>Large organizations</div></div></div>
+<div class="card" id="contact"><h2>Contact</h2><p>support@smartems.example · +91 00000 00000</p></div>
+
+{% elif page == 'register' %}
+<div class="card"><h2>Register your organization</h2>
+<form method="post">
+<label>Company name</label><input name="name" value="{{ f.get('name','') }}" required>
+<label>About the company</label><textarea name="about" rows="2">{{ f.get('about','') }}</textarea>
+<div class="row"><div><label>Company type</label><select name="type"><option>Private Limited</option><option>Public Limited</option><option>Startup</option><option>Non-profit</option><option>Government</option></select></div>
+<div><label>Industry</label><input name="industry" value="{{ f.get('industry','') }}" required></div></div>
+<div class="row"><div><label>Contact email (admin username)</label><input name="email" type="email" value="{{ f.get('email','') }}" required></div>
+<div><label>Phone number</label><input name="phone" value="{{ f.get('phone','') }}" required></div></div>
+<div class="row"><div><label>Admin name</label><input name="admin_name" value="{{ f.get('admin_name','') }}" required></div>
+<div><label>Admin password</label><input name="password" type="password" required></div></div>
+<p><button>Register</button> <a class="btn alt" href="{{ url_for('home') }}">Cancel</a></p></form></div>
+
+{% elif page == 'done' %}
+<div class="card"><h2>✓ Registration successful</h2><p>{{ f.name }} now has its own workspace.</p>
+<p>Your unique Organization ID</p><div class="stat">{{ org_id }}</div>
+<p class="mut">Keep it safe. Log in with it, <b>{{ f.email }}</b> and your password.</p>
+<a class="btn" href="{{ url_for('login') }}">Continue to login</a></div>
+
+{% elif page == 'login' %}
+<div class="card"><h2>Organization login</h2>
+<form method="post"><label>Organization ID</label><input name="org_id" placeholder="ORG1001" required>
+<label>Username or email</label><input name="username" required>
+<label>Password</label><input name="password" type="password" required>
+<p><button>Login</button> <a class="btn alt" href="{{ url_for('register') }}">Register instead</a></p></form>
+<p class="mut">You land on the dashboard for your role: Admin, HR, Manager or Employee.</p></div>
+{% endif %}
+{% endblock %}
