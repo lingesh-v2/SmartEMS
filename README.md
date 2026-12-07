@@ -1,27 +1,32 @@
-# SMARTEMS – Smart Employee Management System (Flask)
+# SMARTEMS – Smart Employee Management System (Pro edition)
 
 ## Run
 ```
 python -m venv venv
-venv\Scripts\activate        # Windows   (Mac/Linux: source venv/bin/activate)
+venv\Scripts\activate        # Windows  (Mac/Linux: source venv/bin/activate)
 pip install -r requirements.txt
 python app.py
 ```
-Open http://127.0.0.1:5000
+Open http://127.0.0.1:5000. For a quick demo: register an organization, log in as Admin,
+open Employees and click **Load demo data**.
 
-## Flow
-Register organization -> get Organization ID -> login -> add employees (manual / CSV)
--> automatic accounts with temporary passwords (invitation outbox) -> role-based login
--> Admin / HR / Manager / Employee dashboards -> Employees, Departments, Attendance,
-Leave, Payroll, Performance -> AI Analytics -> Reports.
+## Features
+- Organization registration, unique Organization ID, separate workspace per organization
+- Add employees manually or by CSV, automatic accounts, invitation outbox, password reset
+- Role-based access: Admin, HR, Manager, Employee
+- Employee search, edit, deactivate/reactivate, role change
+- Attendance with late marks and monthly attendance %, leave with yearly balance and approvals
+- Payroll with printable payslips, performance ratings with review comments
+- Announcements, activity log (Admin), profile page and change password
+- AI analytics with charts and smart alerts, reports with CSV export and print
+- Dark mode, responsive layout, CSRF protection, hashed passwords
 
 ## Files
-- app.py – Flask routes, SQLite database, role checks, analytics
-- templates/ – base, public pages, dashboard
-- static/style.css – styling
-- smartems.db – created automatically on first run
+- app.py – routes, SQLite database, access control, analytics
+- templates/ – base layout, public pages, dashboard, payslip
+- static/style.css – design system
+- smartems.db – created automatically (upgrades older databases automatically)
 
-## Notes
-Passwords are hashed. Set SECRET_KEY as an environment variable before real use.
-Add CSRF protection and real email sending before production.
-Sample CSV: Priya Nair,priya@example.com,Engineering,Employee,42000
+## Deploy (Render)
+Build: `pip install -r requirements.txt`   Start: `gunicorn app:app`
+Set the SECRET_KEY environment variable. Use a hosted database for permanent data.
