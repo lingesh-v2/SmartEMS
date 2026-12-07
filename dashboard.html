@@ -1,81 +1,138 @@
 {% extends "base.html" %}
-{% macro select_role(emp) %}
-<form class="inline" method="post" action="{{ url_for('change_role') }}"><input type="hidden" name="emp_id" value="{{ emp.id }}">
-<select name="role" onchange="this.form.submit()">{% for r in roles %}<option {{ 'selected' if r==emp.role }}>{{ r }}</option>{% endfor %}</select></form>
-{% endmacro %}
+{% from "_icons.html" import icon %}
+{% macro role_select(e) %}<form class="inline" method="post" action="{{ url_for('change_role') }}"><input type="hidden" name="emp_id" value="{{ e.id }}"><select class="mini-sel" name="role" onchange="this.form.submit()">{% for r in roles %}<option {{ 'selected' if r == e.role }}>{{ r }}</option>{% endfor %}</select></form>{% endmacro %}
+{% macro stat(ic, n, label) %}<div class="card stat-card"><span class="ico">{{ icon(ic, 22) }}</span><div><div class="num">{{ n }}</div><div class="lbl">{{ label }}</div></div></div>{% endmacro %}
+{% macro balance(used) %}<div class="meter"><i style="width:{{ [used / annual * 100, 100]|min }}%"></i></div><p class="mut">{{ used }} of {{ annual }} days used · <b>{{ [annual - used, 0]|max }}</b> remaining</p>{% endmacro %}
+{% macro news_list(items) %}{% for n in items %}<div class="news"><div><b>{{ n.title }}</b><span class="mut"> · {{ n.author }} · {{ n.created }}</span></div><p>{{ n.body }}</p></div>{% else %}<p class="mut">No announcements yet.</p>{% endfor %}{% endmacro %}
 {% block body %}
-<h2>{{ g.user.role }} dashboard</h2>
-<div class="tabs">{% for t in tabs %}<a class="{{ 'on' if t==tab }}" href="{{ url_for('dashboard', tab=t) }}">{{ labels.get(t, t|capitalize) }}</a>{% endfor %}</div>
-{% set reviewer = g.user.role != 'Employee' %}
 
 {% if tab == 'overview' %}
-<div class="card"><p>{{ {'Admin':'Manage employees, assign roles, view reports and settings.','HR':'Employee records, attendance, leave approval and payroll.','Manager':'Monitor the team, review leave and rate performance.','Employee':'View your profile, check in, apply for leave and see your payslip.'}[g.user.role] }}</p></div>
-<div class="grid"><div class="card"><div class="stat">{{ n_emps }}</div>Employees</div><div class="card"><div class="stat">{{ n_depts }}</div>Departments</div>
-<div class="card"><div class="stat">{{ n_pending }}</div>Pending leave requests</div><div class="card"><div class="stat">{{ n_today }}</div>Checked in today</div></div>
-<div class="card"><h3>My profile</h3><div class="tw"><table><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th></tr><tr><td>{{ g.user.name }}</td><td>{{ g.user.email }}</td><td>{{ g.user.dept }}</td><td>{{ g.user.role }}</td></tr></table></div></div>
+<div class="hello"><h1>Welcome back, {{ g.user.name.split(' ')[0] }} 👋</h1><p class="mut">{{ g.org.name }} · {{ today }}</p></div>
+<div class="grid4">{{ stat('users', n_emps, 'Active employees') }}{{ stat('briefcase', n_depts, 'Departments') }}{{ stat('calendar', n_pending, 'Pending leave requests') }}{{ stat('clock', n_today, 'Checked in today') }}</div>
+{% if charts %}<div class="grid2"><div class="card"><h3>Headcount by department</h3><div class="chart"><canvas id="deptChart"></canvas></div></div>
+<div class="card"><h3>Attendance – last 7 days</h3><div class="chart"><canvas id="trendChart"></canvas></div></div></div>{% endif %}
+<div class="grid2"><div class="card"><h3>My leave balance</h3>{{ balance(used) }}
+<h3 style="margin-top:1rem">My attendance</h3><p>{% if mine_today %}Checked in at <b>{{ mine_today.check_in }}</b>{% if mine_today.check_out %}, out at <b>{{ mine_today.check_out }}</b>{% endif %}.{% else %}Not checked in today. <a href="{{ url_for('dashboard', tab='attendance') }}">Check in</a>{% endif %}<br><span class="mut">{{ my_days }} day(s) present this month</span></p></div>
+<div class="card"><h3>Latest announcements</h3>{{ news_list(news) }}</div></div>
 
 {% elif tab == 'employees' %}
-<div class="card"><h3>Add employee</h3><form method="post" action="{{ url_for('add_employee') }}"><div class="row">
+<div class="toolbar"><form method="get" class="searchbar"><input type="hidden" name="tab" value="employees"><input name="q" value="{{ qtxt }}" placeholder="Search name or email">
+<select name="dept"><option value="">All departments</option>{% for d in depts %}<option {{ 'selected' if d == dept_f }}>{{ d }}</option>{% endfor %}</select><button class="btn">Search</button></form>
+<div class="actions"><a class="btn ghost" href="{{ url_for('export_employees') }}">{{ icon('download', 16) }} Export CSV</a>
+{% if g.user.role == 'Admin' %}<form method="post" action="{{ url_for('load_demo') }}"><button class="btn ghost">Load demo data</button></form>{% endif %}</div></div>
+{% if edit %}<div class="card hl"><h3>Edit {{ edit.name }}</h3><form method="post" action="{{ url_for('edit_employee') }}"><input type="hidden" name="emp_id" value="{{ edit.id }}"><div class="row">
+<div><label>Name</label><input name="name" value="{{ edit.name }}" required></div><div><label>Department</label><select name="dept">{% for d in depts %}<option {{ 'selected' if d == edit.dept }}>{{ d }}</option>{% endfor %}</select></div>
+<div><label>Phone</label><input name="phone" value="{{ edit.phone or '' }}"></div><div><label>Monthly salary</label><input name="salary" type="number" value="{{ edit.salary|int }}"></div></div>
+<p class="actions"><button class="btn">Save changes</button><a class="btn ghost" href="{{ url_for('dashboard', tab='employees') }}">Close</a></p></form>
+<div class="actions sep"><form method="post" action="{{ url_for('reset_password') }}"><input type="hidden" name="emp_id" value="{{ edit.id }}"><button class="btn ghost sm">Reset password</button></form>
+{% if g.user.role == 'Admin' and edit.id != g.user.id and edit.email != g.org.email %}<form method="post" action="{{ url_for('toggle_employee') }}"><input type="hidden" name="emp_id" value="{{ edit.id }}"><button class="btn sm {{ '' if edit.active == 0 else 'danger' }}">{{ 'Reactivate account' if edit.active == 0 else 'Deactivate account' }}</button></form>{% endif %}</div></div>{% endif %}
+<div class="grid2"><div class="card"><h3>Add employee</h3><form method="post" action="{{ url_for('add_employee') }}"><div class="row">
 <div><label>Name</label><input name="name" required></div><div><label>Email</label><input name="email" type="email" required></div>
 <div><label>Department</label><select name="dept">{% for d in depts %}<option>{{ d }}</option>{% endfor %}</select></div>
-<div><label>Role</label><select name="role">{% for r in roles if r != 'Admin' or g.user.role == 'Admin' %}<option {{ 'selected' if r=='Employee' }}>{{ r }}</option>{% endfor %}</select></div>
-<div><label>Monthly salary</label><input name="salary" type="number" value="30000"></div></div><p><button>Add and send invitation</button></p></form></div>
-<div class="card"><h3>Bulk upload (CSV)</h3><p class="mut">Columns: name, email, department, role, salary. Excel users: save the sheet as CSV first.</p>
+<div><label>Role</label><select name="role">{% for r in roles if r != 'Admin' or g.user.role == 'Admin' %}<option {{ 'selected' if r == 'Employee' }}>{{ r }}</option>{% endfor %}</select></div>
+<div><label>Monthly salary</label><input name="salary" type="number" value="30000"></div><div><label>Phone</label><input name="phone"></div></div>
+<p><button class="btn">Add and send invitation</button></p></form></div>
+<div class="card"><h3>Bulk upload (CSV)</h3><p class="mut">Columns: name, email, department, role, salary. Excel users: save as CSV first.</p>
 <form method="post" action="{{ url_for('import_employees') }}" enctype="multipart/form-data"><input type="file" name="file" accept=".csv,.txt">
-<label>Or paste rows</label><textarea name="rows" rows="4" placeholder="name,email,department,role,salary"></textarea><p><button>Validate and import</button></p></form></div>
-<div class="card"><h3>Invitation outbox (simulated email)</h3><div class="tw"><table><tr><th>To</th><th>Role</th><th>Username</th><th>Temporary password</th></tr>
-{% for i in invites %}<tr><td>{{ i.name }}</td><td>{{ i.role }}</td><td>{{ i.email }}</td><td><b>{{ i.temp_password }}</b></td></tr>{% else %}<tr><td colspan="4" class="mut">No invitations yet.</td></tr>{% endfor %}</table></div></div>
-<div class="card"><h3>All employees</h3><div class="tw"><table><tr><th>ID</th><th>Name</th><th>Email</th><th>Dept</th><th>Role</th><th>Salary</th></tr>
-{% for e in emps %}<tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.dept }}</td>
-<td>{% if g.user.role == 'Admin' and e.email != g.org.email %}{{ select_role(e) }}{% else %}{{ e.role }}{% endif %}</td><td>₹{{ e.salary|int }}</td></tr>{% endfor %}</table></div></div>
+<label>Or paste rows</label><textarea name="rows" rows="3" placeholder="Priya Nair,priya@example.com,Engineering,Employee,42000"></textarea><p><button class="btn">Validate and import</button></p></form></div></div>
+<div class="card"><h3>Invitation outbox <span class="mut">(simulated email)</span></h3><div class="tw"><table><tr><th>To</th><th>Role</th><th>Username</th><th>Temporary password</th></tr>
+{% for i in invites %}<tr><td>{{ i.name }}</td><td>{{ i.role }}</td><td>{{ i.email }}</td><td><code>{{ i.temp_password }}</code></td></tr>{% else %}<tr><td colspan="4" class="mut">No invitations yet.</td></tr>{% endfor %}</table></div></div>
+<div class="card"><h3>All employees <span class="mut">({{ emps|length }})</span></h3><div class="tw"><table><tr><th>Employee</th><th>Department</th><th>Role</th><th>Salary</th><th>Status</th><th></th></tr>
+{% for e in emps %}<tr><td><div class="person"><span class="av">{{ e.name[0]|upper }}</span><div><b>{{ e.name }}</b><small>{{ e.email }}</small></div></div></td><td>{{ e.dept }}</td>
+<td>{% if g.user.role == 'Admin' and e.email != g.org.email %}{{ role_select(e) }}{% else %}{{ e.role }}{% endif %}</td><td>₹{{ e.salary|int }}</td>
+<td><span class="badge {{ 'No' if e.active == 0 else 'Ok' }}">{{ 'Inactive' if e.active == 0 else 'Active' }}</span></td>
+<td><a class="btn ghost sm" href="{{ url_for('dashboard', tab='employees', edit=e.id) }}">Edit</a></td></tr>
+{% else %}<tr><td colspan="6" class="mut">No employees match.</td></tr>{% endfor %}</table></div></div>
 
 {% elif tab == 'departments' %}
-<div class="card"><h3>Add department</h3><form method="post" action="{{ url_for('add_department') }}" class="row"><input name="name" placeholder="Department name" required><div><button>Add department</button></div></form></div>
-<div class="card"><div class="tw"><table><tr><th>Department</th><th>Employees</th></tr>{% for d in depts %}<tr><td>{{ d }}</td><td>{{ dept_counts.get(d, 0) }}</td></tr>{% endfor %}</table></div></div>
+<div class="grid2"><div class="card"><h3>Add department</h3><form method="post" action="{{ url_for('add_department') }}" class="inline-row"><input name="name" placeholder="Department name" required><button class="btn">Add</button></form></div></div>
+<div class="grid3">{% for d in depts %}<div class="card stat-card"><span class="ico">{{ icon('briefcase', 22) }}</span><div><div class="num">{{ dept_counts.get(d, 0) }}</div><div class="lbl">{{ d }}</div></div></div>{% endfor %}</div>
 
 {% elif tab == 'attendance' %}
-<div class="card"><h3>My attendance today</h3>
-{% if mine_today %}<p>Checked in at {{ mine_today.check_in }}{% if mine_today.check_out %}, out at {{ mine_today.check_out }}{% endif %}</p>
-  {% if not mine_today.check_out %}<form method="post" action="{{ url_for('check_out') }}"><button>Check out</button></form>{% else %}<span class="pill Approved">Day complete</span>{% endif %}
-{% else %}<p>Not checked in yet.</p><form method="post" action="{{ url_for('check_in') }}"><button>Check in</button></form>{% endif %}</div>
-<div class="card"><h3>{{ 'Recent records' if reviewer else 'My records' }}</h3><div class="tw"><table><tr><th>Date</th><th>Employee</th><th>In</th><th>Out</th></tr>
-{% for a in records %}<tr><td>{{ a.day }}</td><td>{{ a.name }}</td><td>{{ a.check_in }}</td><td>{{ a.check_out or '—' }}</td></tr>{% else %}<tr><td colspan="4" class="mut">Nothing here yet.</td></tr>{% endfor %}</table></div></div>
+<div class="grid2"><div class="card"><h3>My attendance today</h3>
+{% if mine_today %}<p>Checked in at <b>{{ mine_today.check_in }}</b>{% if mine_today.check_out %}, out at <b>{{ mine_today.check_out }}</b>{% endif %}</p>
+{% if not mine_today.check_out %}<form method="post" action="{{ url_for('check_out') }}"><button class="btn">Check out</button></form>{% else %}<span class="badge Ok">Day complete</span>{% endif %}
+{% else %}<p class="mut">You have not checked in yet.</p><form method="post" action="{{ url_for('check_in') }}"><button class="btn lg">Check in now</button></form>{% endif %}</div>
+{% if reviewer %}<div class="card"><h3>Export</h3><p class="mut">Download all attendance records.</p><a class="btn ghost" href="{{ url_for('export_attendance') }}">{{ icon('download', 16) }} attendance.csv</a></div>{% endif %}</div>
+{% if reviewer %}<div class="card"><h3>This month by employee</h3><div class="tw"><table><tr><th>Employee</th><th>Department</th><th>Days present</th><th>Attendance</th></tr>
+{% for s in summary %}<tr><td>{{ s.name }}</td><td>{{ s.dept }}</td><td>{{ s.days }}</td><td style="min-width:160px"><div class="meter sm"><i style="width:{{ s.pct }}%"></i></div> {{ s.pct }}%</td></tr>{% endfor %}</table></div></div>{% endif %}
+<div class="card"><h3>{{ 'Recent records' if reviewer else 'My records' }}</h3><div class="tw"><table><tr><th>Date</th><th>Employee</th><th>In</th><th>Out</th><th>Status</th></tr>
+{% for a in records %}<tr><td>{{ a.day }}</td><td>{{ a.name }}</td><td>{{ a.check_in }}</td><td>{{ a.check_out or '—' }}</td><td><span class="badge {{ 'Pending' if a.check_in and a.check_in > '09:30' else 'Ok' }}">{{ 'Late' if a.check_in and a.check_in > '09:30' else 'On time' }}</span></td></tr>
+{% else %}<tr><td colspan="5" class="mut">Nothing here yet.</td></tr>{% endfor %}</table></div></div>
 
 {% elif tab == 'leave' %}
+<div class="grid2"><div class="card"><h3>My leave balance</h3>{{ balance(used) }}<p class="mut">Sick leave is not blocked by the annual limit.</p></div>
 <div class="card"><h3>Apply for leave</h3><form method="post" action="{{ url_for('apply_leave') }}"><div class="row">
 <div><label>Type</label><select name="type"><option>Casual</option><option>Sick</option><option>Annual</option></select></div>
-<div><label>From</label><input type="date" name="from_day" value="{{ today }}"></div><div><label>To</label><input type="date" name="to_day" value="{{ today }}"></div>
-<div><label>Reason</label><input name="reason"></div></div><p><button>Submit request</button></p></form></div>
-<div class="card"><h3>{{ 'All requests' if reviewer else 'My requests' }}</h3><div class="tw"><table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Reason</th><th>Status</th><th></th></tr>
-{% for l in leaves %}<tr><td>{{ l.name }}</td><td>{{ l.type }}</td><td>{{ l.from_day }}</td><td>{{ l.to_day }}</td><td>{{ l.reason }}</td><td><span class="pill {{ l.status }}">{{ l.status }}</span></td>
-<td>{% if reviewer and l.status == 'Pending' and l.emp_id != g.user.id %}<form class="inline" method="post" action="{{ url_for('decide_leave') }}"><input type="hidden" name="leave_id" value="{{ l.id }}">
-<button class="sm" name="status" value="Approved">Approve</button> <button class="sm red" name="status" value="Rejected">Reject</button></form>{% endif %}</td></tr>
-{% else %}<tr><td colspan="7" class="mut">Nothing here yet.</td></tr>{% endfor %}</table></div></div>
+<div><label>From</label><input type="date" name="from_day" value="{{ today }}"></div><div><label>To</label><input type="date" name="to_day" value="{{ today }}"></div></div>
+<label>Reason</label><input name="reason"><p><button class="btn">Submit request</button></p></form></div></div>
+<div class="card"><h3>{{ 'All requests' if reviewer else 'My requests' }}</h3><div class="tw"><table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr>
+{% for l in leaves %}<tr><td>{{ l.name }}</td><td>{{ l.type }}</td><td>{{ l.from_day }}</td><td>{{ l.to_day }}</td><td>{{ l.days }}</td><td>{{ l.reason }}</td><td><span class="badge {{ l.status }}">{{ l.status }}</span></td>
+<td>{% if reviewer and l.status == 'Pending' and l.emp_id != g.user.id %}<form class="inline" method="post" action="{{ url_for('decide_leave') }}"><input type="hidden" name="leave_id" value="{{ l.id }}"><button class="btn sm" name="status" value="Approved">Approve</button> <button class="btn sm danger" name="status" value="Rejected">Reject</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="mut">Nothing here yet.</td></tr>{% endfor %}</table></div></div>
 
 {% elif tab == 'payroll' %}
-<div class="card"><h3>{{ 'Payroll this month' if g.user.role in ('Admin','HR') else 'My payslip' }}</h3><p class="mut">Net pay = salary − 10% tax − 5% provident fund.</p>
-<div class="tw"><table><tr><th>Employee</th><th>Gross</th><th>Tax</th><th>PF</th><th>Net pay</th></tr>
-{% for p in payroll %}<tr><td>{{ p.name }}</td><td>₹{{ p.gross|int }}</td><td>₹{{ p.tax|int }}</td><td>₹{{ p.pf|int }}</td><td><b>₹{{ p.net|int }}</b></td></tr>{% endfor %}</table></div></div>
+<div class="grid3"><div class="card stat-card"><span class="ico">{{ icon('dollar', 22) }}</span><div><div class="num">₹{{ total_net|int }}</div><div class="lbl">Total net pay</div></div></div></div>
+<div class="card"><div class="toolbar"><div><h3>{{ 'Payroll this month' if g.user.role in ('Admin','HR') else 'My payslip' }}</h3><p class="mut">Net pay = salary − 10% tax − 5% provident fund.</p></div>
+{% if g.user.role in ('Admin','HR') %}<a class="btn ghost" href="{{ url_for('export_payroll') }}">{{ icon('download', 16) }} Export CSV</a>{% endif %}</div>
+<div class="tw"><table><tr><th>Employee</th><th>Gross</th><th>Tax</th><th>PF</th><th>Net pay</th><th></th></tr>
+{% for p in payroll %}<tr><td>{{ p.name }}</td><td>₹{{ p.gross|int }}</td><td>₹{{ p.tax|int }}</td><td>₹{{ p.pf|int }}</td><td><b>₹{{ p.net|int }}</b></td><td><a class="btn ghost sm" href="{{ url_for('payslip', emp_id=p.id) }}">Payslip</a></td></tr>{% endfor %}</table></div></div>
 
 {% elif tab == 'performance' %}
-<div class="card"><h3>Performance ratings</h3><div class="tw"><table><tr><th>Employee</th><th>Department</th><th>Rating (1–5)</th></tr>
-{% for e in emps %}<tr><td>{{ e.name }}</td><td>{{ e.dept }}</td><td>{% if reviewer %}
-<form class="inline" method="post" action="{{ url_for('rate') }}"><input type="hidden" name="emp_id" value="{{ e.id }}">
-<select name="rating" onchange="this.form.submit()"><option value="0">Not rated</option>{% for n in range(1,6) %}<option {{ 'selected' if e.rating==n }}>{{ n }}</option>{% endfor %}</select></form>
-{% else %}{{ e.rating or 'Not rated yet' }}{% endif %}</td></tr>{% endfor %}</table></div></div>
+<div class="card"><h3>Performance reviews</h3><div class="tw"><table><tr><th>Employee</th><th>Department</th><th>Rating</th><th>Review comment</th></tr>
+{% for e in emps %}<tr><td>{{ e.name }}</td><td>{{ e.dept }}</td>
+{% if reviewer %}<td colspan="2"><form class="inline-row" method="post" action="{{ url_for('rate') }}"><input type="hidden" name="emp_id" value="{{ e.id }}"><select name="rating" style="width:110px"><option value="0">Not rated</option>{% for n in range(1,6) %}<option {{ 'selected' if e.rating == n }}>{{ n }}</option>{% endfor %}</select><input name="review" value="{{ e.review or '' }}" placeholder="Short review comment"><button class="btn sm">Save</button></form></td>
+{% else %}<td>{{ '★' * e.rating if e.rating else 'Not rated yet' }}</td><td>{{ e.review or '—' }}</td>{% endif %}</tr>{% endfor %}</table></div></div>
+
+{% elif tab == 'announcements' %}
+{% if g.user.role in ('Admin','HR') %}<div class="card"><h3>Post an announcement</h3><form method="post" action="{{ url_for('add_announcement') }}"><label>Title</label><input name="title" required><label>Message</label><textarea name="body" rows="3" required></textarea><p><button class="btn">Publish to everyone</button></p></form></div>{% endif %}
+{% for n in news %}<div class="card news-card"><div class="toolbar"><div><h3>{{ n.title }}</h3><span class="mut">{{ n.author }} · {{ n.created }}</span></div>
+{% if g.user.role in ('Admin','HR') %}<form method="post" action="{{ url_for('delete_announcement') }}"><input type="hidden" name="id" value="{{ n.id }}"><button class="btn ghost sm">Delete</button></form>{% endif %}</div><p>{{ n.body }}</p></div>
+{% else %}<div class="card"><p class="mut">No announcements yet.</p></div>{% endfor %}
 
 {% elif tab == 'analytics' %}
-<div class="grid"><div class="card"><div class="stat">{{ a.total }}</div>Employees analysed</div><div class="card"><div class="stat">{{ '%.1f'|format(a.avg) if a.avg else '—' }}</div>Average performance</div><div class="card"><div class="stat">{{ a.attendance }}</div>Attendance records</div></div>
-<div class="card"><h3>Headcount by department</h3>{% for d, n in a.counts %}<p>{{ d }} ({{ n }})<span class="bar"><i style="width:{{ n / a.max * 100 }}%"></i></span></p>{% endfor %}</div>
-<div class="card"><h3>Smart alerts and insights</h3><ul>{% for i in a.insights %}<li>{{ i }}</li>{% endfor %}</ul><p class="mut">Rule-based analysis of live employee, attendance, leave and performance data.</p></div>
+<div class="grid4">{{ stat('users', a.total, 'Employees analysed') }}{{ stat('award', ('%.1f'|format(a.avg)) if a.avg else '—', 'Average performance') }}{{ stat('clock', a.attendance, 'Attendance records') }}</div>
+<div class="grid2"><div class="card"><h3>Headcount by department</h3><div class="chart"><canvas id="deptChart"></canvas></div></div><div class="card"><h3>Performance ratings</h3><div class="chart"><canvas id="ratingChart"></canvas></div></div></div>
+<div class="card"><h3>Attendance – last 7 days</h3><div class="chart"><canvas id="trendChart"></canvas></div></div>
+<div class="card"><h3>Smart alerts and insights</h3>{% for kind, text in a.insights %}<div class="insight {{ kind }}">{{ text }}</div>{% endfor %}<p class="mut">Rule-based analysis of live employee, attendance, leave and performance data.</p></div>
 
 {% elif tab == 'reports' %}
-<div class="card"><h3>Workforce summary</h3><div class="tw"><table>
-<tr><td>Total employees</td><td>{{ emps|length }}</td></tr><tr><td>Admins / HR / Managers / Employees</td><td>{{ role_counts|join(' / ') }}</td></tr>
-<tr><td>Monthly gross payroll</td><td>₹{{ gross|int }}</td></tr><tr><td>Leave requests (approved / rejected / pending)</td><td>{{ leave_counts|join(' / ') }}</td></tr>
-<tr><td>Attendance records</td><td>{{ a.attendance }}</td></tr></table></div></div>
-<div class="card"><h3>Employee report</h3><div class="tw"><table><tr><th>Name</th><th>Dept</th><th>Role</th><th>Rating</th><th>Leaves taken</th><th>Days present</th></tr>
+<div class="toolbar"><div></div><div class="actions"><a class="btn ghost" href="{{ url_for('export_attendance') }}">{{ icon('download', 16) }} Attendance CSV</a>
+{% if g.user.role in ('Admin','HR') %}<a class="btn ghost" href="{{ url_for('export_employees') }}">{{ icon('download', 16) }} Employees CSV</a><a class="btn ghost" href="{{ url_for('export_payroll') }}">{{ icon('download', 16) }} Payroll CSV</a>{% endif %}<button class="btn" onclick="window.print()">Print report</button></div></div>
+<div class="grid2"><div class="card"><h3>Workforce summary</h3><div class="tw"><table>
+<tr><td>Active employees</td><td><b>{{ emps|length }}</b></td></tr><tr><td>Admins / HR / Managers / Employees</td><td><b>{{ role_counts|join(' / ') }}</b></td></tr>
+<tr><td>Monthly gross payroll</td><td><b>₹{{ gross|int }}</b></td></tr><tr><td>Leave (approved / rejected / pending)</td><td><b>{{ leave_counts|join(' / ') }}</b></td></tr>
+<tr><td>Attendance records</td><td><b>{{ a.attendance }}</b></td></tr></table></div></div>
+<div class="card"><h3>Headcount by department</h3><div class="chart"><canvas id="deptChart"></canvas></div></div></div>
+<div class="card"><h3>Employee report</h3><div class="tw"><table><tr><th>Name</th><th>Department</th><th>Role</th><th>Rating</th><th>Leave days used</th><th>Days present</th></tr>
 {% for r in report_rows %}<tr><td>{{ r.name }}</td><td>{{ r.dept }}</td><td>{{ r.role }}</td><td>{{ r.rating }}</td><td>{{ r.leaves }}</td><td>{{ r.days }}</td></tr>{% endfor %}</table></div></div>
-<p class="mut">Use these reports and AI Analytics to support management decisions.</p>
+<div class="card"><h3>Key insights</h3>{% for kind, text in a.insights %}<div class="insight {{ kind }}">{{ text }}</div>{% endfor %}</div>
+
+{% elif tab == 'activity' %}
+<div class="card"><h3>Activity log</h3><p class="mut">Recent actions by users in your organization.</p><div class="tw"><table><tr><th>When</th><th>Who</th><th>Action</th></tr>
+{% for l in logs %}<tr><td>{{ l.created }}</td><td>{{ l.who }}</td><td>{{ l.action }}</td></tr>{% else %}<tr><td colspan="3" class="mut">No activity yet.</td></tr>{% endfor %}</table></div></div>
+
+{% elif tab == 'profile' %}
+<div class="grid2"><div class="card"><div class="person big"><span class="av lg">{{ g.user.name[0]|upper }}</span><div><h3>{{ g.user.name }}</h3><span class="mut">{{ g.user.email }}</span></div></div>
+<div class="tw"><table><tr><td>Organization</td><td>{{ g.org.name }} ({{ g.org.id }})</td></tr><tr><td>Role</td><td>{{ g.user.role }}</td></tr><tr><td>Department</td><td>{{ g.user.dept }}</td></tr><tr><td>Joined</td><td>{{ g.user.joined or '—' }}</td></tr></table></div>
+<form method="post" action="{{ url_for('update_profile') }}"><label>Phone</label><input name="phone" value="{{ g.user.phone or '' }}"><p><button class="btn">Save profile</button></p></form></div>
+<div class="card"><h3>Change password</h3><form method="post" action="{{ url_for('change_password') }}"><label>Current password</label><input type="password" name="current" required>
+<label>New password (min 6)</label><input type="password" name="new" required><label>Confirm new password</label><input type="password" name="confirm" required><p><button class="btn">Update password</button></p></form></div></div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if charts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+var CH={{ charts|tojson }},made=[],COLORS=['#2563eb','#7c3aed','#0ea5e9','#10b981','#f59e0b','#ef4444','#ec4899'];
+function redrawCharts(){made.forEach(function(c){c.destroy()});made=[];
+ var dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+ var tx=dark?'#9aa6cc':'#5b6785',gr=dark?'#2a3566':'#e6ebf8';Chart.defaults.color=tx;Chart.defaults.font.family='Inter, system-ui, sans-serif';
+ var opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0},grid:{color:gr}}}};
+ function mk(id,cfg){var el=document.getElementById(id);if(el)made.push(new Chart(el,cfg))}
+ mk('deptChart',{type:'doughnut',data:{labels:CH.dept_labels,datasets:[{data:CH.dept_values,backgroundColor:COLORS,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right'}}}});
+ mk('trendChart',{type:'line',data:{labels:CH.trend_labels,datasets:[{data:CH.trend_values,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.15)',fill:true,tension:.35}]},options:opts});
+ mk('ratingChart',{type:'bar',data:{labels:['1★','2★','3★','4★','5★'],datasets:[{data:CH.rating_values,backgroundColor:'#7c3aed',borderRadius:6}]},options:opts});}
+redrawCharts();
+</script>{% endif %}
 {% endblock %}

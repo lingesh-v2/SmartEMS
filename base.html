@@ -1,21 +1,43 @@
+{% from "_icons.html" import icon %}
+{% set meta = {'overview':('Overview','home'),'employees':('Employees','users'),'departments':('Departments','briefcase'),'attendance':('Attendance','clock'),'leave':('Leave','calendar'),'payroll':('Payroll','dollar'),'performance':('Performance','award'),'announcements':('Announcements','bell'),'analytics':('AI Analytics','zap'),'reports':('Reports','file'),'activity':('Activity log','activity'),'profile':('My profile','user')} %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SMARTEMS – Smart Employee Management System</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
-<div class="top">
-  <div><b>SMARTEMS</b><small>{% if g.user %}{{ g.org.name }} · {{ g.org.id }}{% else %}Smart Employee Management System{% endif %}</small></div>
-  <nav>{% if g.user %}
-    <span>{{ g.user.name }} <span class="pill">{{ g.user.role }}</span></span>
-    <a class="btn alt sm" href="{{ url_for('logout') }}">Log out</a>
-  {% else %}
-    <a href="{{ url_for('home') }}">Welcome</a><a href="{{ url_for('home') }}#about">About</a>
-    <a href="{{ url_for('home') }}#features">Features</a><a href="{{ url_for('home') }}#pricing">Pricing</a>
-    <a href="{{ url_for('home') }}#contact">Contact</a>
-    <a class="btn alt sm" href="{{ url_for('register') }}">Register Organization</a>
-    <a class="btn sm" href="{{ url_for('login') }}">Organization Login</a>
-  {% endif %}</nav>
-</div>
-<div class="wrap {% block cls %}{% endblock %}">
-{% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="msg {{ 'err' if c=='err' }}">{{ m }}</div>{% endfor %}{% endwith %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body class="{{ 'app' if g.user else 'public' }}">
+{% if g.user %}
+<aside class="side" id="side">
+  <a class="brand" href="{{ url_for('dashboard') }}"><span class="logo">{{ icon('users', 20) }}</span><span><b>SMARTEMS</b><small>{{ g.org.name }}</small></span></a>
+  <nav>{% for t in tabs %}<a class="{{ 'on' if t == tab }}" href="{{ url_for('dashboard', tab=t) }}">{{ icon(meta[t][1]) }}<span>{{ meta[t][0] }}</span></a>{% endfor %}</nav>
+  <div class="who"><span class="av">{{ g.user.name[0]|upper }}</span><div><b>{{ g.user.name }}</b><small>{{ g.user.role }} · {{ g.org.id }}</small></div></div>
+  <a class="logout" href="{{ url_for('logout') }}">Log out</a>
+</aside>
+<div class="main">
+<header class="bar">
+  <button class="icon-btn menu" onclick="document.getElementById('side').classList.toggle('open')" aria-label="Menu">{{ icon('menu', 20) }}</button>
+  <h2>{{ meta[tab][0] if tab is defined and tab in meta else 'SMARTEMS' }}</h2>
+  <div class="grow"></div>
+  <span class="pill">{{ g.user.role }}</span>
+  <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">{{ icon('moon', 18) }}</button>
+</header>
+<div class="content">
+{% else %}
+<header class="pubhead"><a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ icon('users', 20) }}</span><span><b>SMARTEMS</b><small>Smart Employee Management System</small></span></a>
+<nav><a href="{{ url_for('home') }}#about">About</a><a href="{{ url_for('home') }}#features">Features</a><a href="{{ url_for('home') }}#pricing">Pricing</a><a href="{{ url_for('home') }}#contact">Contact</a>
+<a class="btn ghost sm" href="{{ url_for('register') }}">Register Organization</a><a class="btn sm" href="{{ url_for('login') }}">Organization Login</a>
+<button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle dark mode">{{ icon('moon', 18) }}</button></nav></header>
+<div class="pub">
+{% endif %}
+{% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="toast {{ 'err' if c == 'err' }}">{{ m }}</div>{% endfor %}{% endwith %}
 {% block body %}{% endblock %}
-</div></body></html>
+{% if g.user %}</div></div>{% else %}</div><footer class="foot">© SMARTEMS – Smart Employee Management System · Work Smarter. Grow Stronger.</footer>{% endif %}
+<script>
+var TOKEN="{{ csrf }}";
+document.querySelectorAll('form[method=post]').forEach(function(f){var i=document.createElement('input');i.type='hidden';i.name='csrf_token';i.value=TOKEN;f.appendChild(i)});
+function toggleTheme(){var d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}if(window.redrawCharts)redrawCharts()}
+</script>
+{% block scripts %}{% endblock %}
+</body></html>
