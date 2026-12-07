@@ -1,4 +1,6 @@
-# SMARTEMS – Smart Employee Management System (Pro edition)
+# SmartEMS – Smart Employee Management System (Pro edition)
+
+Tagline: Smarter People | Better Workforce. Logo files are in static/.
 
 ## Run
 ```

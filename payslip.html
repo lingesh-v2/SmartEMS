@@ -4,7 +4,7 @@
 table{width:100%;border-collapse:collapse;margin:1rem 0}td,th{padding:.5rem;border-bottom:1px solid #dbe2f5;text-align:left}td:last-child,th:last-child{text-align:right}
 .net td{font-weight:800;font-size:1.1rem;background:#ece8ff}button{background:#1e5fe0;color:#fff;border:0;border-radius:8px;padding:.6rem 1.2rem;font-weight:600;cursor:pointer}
 @media print{button,a{display:none}}</style></head><body>
-<div class="head"><div><h1>{{ g.org.name }}</h1><div>Payslip for {{ month }}</div></div><div style="text-align:right"><b>SMARTEMS</b><br>{{ g.org.id }}</div></div>
+<div class="head"><div><img src="{{ url_for('static', filename='logo-icon.png') }}" alt="" style="height:48px;float:left;margin-right:.7rem"><h1>{{ g.org.name }}</h1><div>Payslip for {{ month }}</div></div><div style="text-align:right"><b>SmartEMS</b><br>{{ g.org.id }}</div></div>
 <p><b>{{ emp.name }}</b><br>{{ emp.email }} · {{ emp.dept }} · {{ emp.role }}</p>
 <table><tr><th>Earnings and deductions</th><th>Amount (₹)</th></tr><tr><td>Gross salary</td><td>{{ gross|int }}</td></tr>
 <tr><td>Income tax (10%)</td><td>− {{ tax }}</td></tr><tr><td>Provident fund (5%)</td><td>− {{ pf }}</td></tr><tr class="net"><td>Net pay</td><td>{{ net|int }}</td></tr></table>

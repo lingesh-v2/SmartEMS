@@ -6,7 +6,7 @@
 <h1>From registration to <em>smart workforce</em> management</h1>
 <p>One secure workspace per organization. Onboard employees in minutes, give every role the right dashboard, and turn attendance, leave, payroll and performance data into better decisions.</p>
 <div class="cta"><a class="btn lg" href="{{ url_for('register') }}">Register your organization</a><a class="btn ghost lg" href="{{ url_for('login') }}">Organization login</a></div></div>
-<div class="hero-card"><div class="mini"><span>Employees</span><b>128</b></div><div class="mini"><span>Present today</span><b>117</b></div><div class="mini"><span>Pending leave</span><b>6</b></div>
+<div class="hero-card"><div class="logo-panel"><img class="hero-logo" src="{{ url_for('static', filename='logo.png') }}" alt="SmartEMS – Smarter People, Better Workforce"></div><div class="mini"><span>Employees</span><b>128</b></div><div class="mini"><span>Present today</span><b>117</b></div><div class="mini"><span>Pending leave</span><b>6</b></div>
 <div class="spark"><i style="height:40%"></i><i style="height:62%"></i><i style="height:50%"></i><i style="height:78%"></i><i style="height:66%"></i><i style="height:90%"></i><i style="height:74%"></i></div></div></section>
 <section class="band" id="about"><h2>About SMARTEMS</h2><p class="lead">SMARTEMS is a web-based SaaS platform that brings employee records, attendance, leave, payroll and performance into one place, with every organization's data kept separate.</p></section>
 <section id="features"><h2 class="center">Everything your team needs</h2><div class="feat">
@@ -21,7 +21,7 @@
 <section class="band" id="contact"><h2 class="center">Contact</h2><p class="center">support@smartems.example · +91 00000 00000</p></section>
 
 {% elif page == 'register' %}
-<div class="auth wide"><div class="card"><h2>Register your organization</h2><p class="mut">You become the organization's Admin and receive a unique Organization ID.</p>
+<div class="auth wide"><div class="card"><img class="auth-logo" src="{{ url_for('static', filename='logo.png') }}" alt="SmartEMS – Smarter People, Better Workforce"><h2>Register your organization</h2><p class="mut">You become the organization's Admin and receive a unique Organization ID.</p>
 <form method="post"><label>Company name</label><input name="name" value="{{ f.get('name','') }}" required>
 <label>About the company</label><textarea name="about" rows="2">{{ f.get('about','') }}</textarea>
 <div class="row"><div><label>Company type</label><select name="type"><option>Private Limited</option><option>Public Limited</option><option>Startup</option><option>Non-profit</option><option>Government</option></select></div>
@@ -33,12 +33,12 @@
 <p class="actions"><button class="btn">Register</button><a class="btn ghost" href="{{ url_for('home') }}">Cancel</a></p></form></div></div>
 
 {% elif page == 'done' %}
-<div class="auth"><div class="card center"><div class="okmark">✓</div><h2>Registration successful</h2><p>{{ f.name }} now has its own workspace.</p>
+<div class="auth"><div class="card center"><img class="auth-logo" src="{{ url_for('static', filename='logo.png') }}" alt="SmartEMS – Smarter People, Better Workforce"><div class="okmark">✓</div><h2>Registration successful</h2><p>{{ f.name }} now has its own workspace.</p>
 <p class="mut">Your unique Organization ID</p><div class="orgid">{{ org_id }}</div>
 <p class="mut">Keep it safe. Log in with it, <b>{{ f.email }}</b> and your password.</p><a class="btn lg" href="{{ url_for('login') }}">Continue to login</a></div></div>
 
 {% elif page == 'login' %}
-<div class="auth"><div class="card"><h2>Organization login</h2><p class="mut">Sign in to your workspace. You land on the dashboard for your role.</p>
+<div class="auth"><div class="card"><img class="auth-logo" src="{{ url_for('static', filename='logo.png') }}" alt="SmartEMS – Smarter People, Better Workforce"><h2>Organization login</h2><p class="mut">Sign in to your workspace. You land on the dashboard for your role.</p>
 <form method="post"><label>Organization ID</label><input name="org_id" placeholder="ORG1001" required>
 <label>Username or email</label><input name="username" required>
 <label>Password</label><input name="password" type="password" required>
